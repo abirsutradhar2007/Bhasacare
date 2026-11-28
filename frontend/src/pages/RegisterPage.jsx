@@ -1,0 +1,159 @@
+import { ArrowRight, CheckCircle, WarningCircle } from "@phosphor-icons/react";
+import { useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import AuthFrame from "../components/AuthFrame.jsx";
+import FormField from "../components/FormField.jsx";
+import { useAuth } from "../context/useAuth.js";
+import { dashboardPath } from "../utils/navigation.js";
+
+const languages = [
+  { value: "bn", label: "বাংলা (Bengali)" },
+  { value: "hi", label: "हिन्दी (Hindi)" },
+  { value: "en", label: "English" },
+];
+
+export default function RegisterPage({ role }) {
+  const isDoctor = role === "doctor";
+  const { register, completeProfile, firebaseUser, profile, profileMissing } = useAuth();
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState(firebaseUser?.email || "");
+  const [password, setPassword] = useState("");
+  const [preferredLanguage, setPreferredLanguage] = useState("bn");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [profileRetry, setProfileRetry] = useState(false);
+  const profilePending = profileRetry || Boolean(firebaseUser && profileMissing && !profile);
+
+  if (profile) {
+    return <Navigate to={dashboardPath(profile.role)} replace />;
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError("");
+    setSubmitting(true);
+    const profileFields = { name: name.trim(), role, preferredLanguage };
+
+    try {
+      const userProfile = profilePending && firebaseUser
+        ? await completeProfile(profileFields)
+        : await register({
+            ...profileFields,
+            email: email.trim(),
+            password,
+          });
+
+      if (userProfile.role !== role) {
+        setError(`This account already has a ${userProfile.role} profile. Please sign in instead.`);
+        return;
+      }
+
+      navigate(dashboardPath(role), {
+        replace: true,
+        state: {
+          notice: isDoctor
+            ? "Your account has been created and is awaiting doctor verification."
+            : "Your patient account is ready.",
+        },
+      });
+    } catch (registrationError) {
+      setError(registrationError.message);
+      if (registrationError.profilePending) {
+        setProfileRetry(true);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <AuthFrame
+      description={
+        isDoctor
+          ? "Create your account to join a more connected care experience."
+          : "Create an account to share your health concerns in the language you know best."
+      }
+      eyebrow={isDoctor ? "Doctor registration" : "Patient registration"}
+      title={isDoctor ? "Join BhasaCare" : "Let’s get started"}
+    >
+      <form className="auth-form" onSubmit={handleSubmit}>
+        {isDoctor && (
+          <div className="doctor-verification-note">
+            <CheckCircle size={19} />
+            <span>Doctor accounts are reviewed before access is approved. Your dashboard will remain limited until verification is complete.</span>
+          </div>
+        )}
+        {profilePending && (
+          <div className="form-alert form-alert-info" role="status">
+            Your sign-in account is ready. Complete the BhasaCare profile setup below.
+          </div>
+        )}
+        {error && <div className="form-alert form-alert-error" role="alert"><WarningCircle size={19} />{error}</div>}
+        <FormField
+          autoComplete="name"
+          id="name"
+          label="Full name"
+          onChange={(event) => setName(event.target.value)}
+          placeholder="Your name"
+          value={name}
+        />
+        <FormField
+          autoComplete="email"
+          disabled={profilePending}
+          id="register-email"
+          label="Email address"
+          onChange={(event) => setEmail(event.target.value)}
+          placeholder="you@example.com"
+          type="email"
+          value={email}
+        />
+        {!profilePending && (
+          <FormField
+            autoComplete="new-password"
+            id="register-password"
+            label="Password"
+            minLength={6}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="At least 6 characters"
+            type="password"
+            value={password}
+          />
+        )}
+        <div className="form-field">
+          <label htmlFor="preferred-language">Preferred language</label>
+          <select
+            id="preferred-language"
+            onChange={(event) => setPreferredLanguage(event.target.value)}
+            required
+            value={preferredLanguage}
+          >
+            {languages.map((language) => (
+              <option key={language.value} value={language.value}>{language.label}</option>
+            ))}
+          </select>
+          <span className="field-hint">Used for communication and translated reports.</span>
+        </div>
+        <button className="button button-primary button-full" disabled={submitting} type="submit">
+          {submitting ? <span className="spinner spinner-light" /> : <ArrowRight size={18} />}
+          {submitting
+            ? "Creating account…"
+            : profilePending
+              ? "Complete profile"
+              : isDoctor
+                ? "Create doctor account"
+                : "Create patient account"}
+        </button>
+      </form>
+      <p className="auth-switch">
+        Already have an account? <Link to="/login">Log in</Link>
+      </p>
+      <p className="role-switch">
+        {isDoctor ? "Looking for patient registration?" : "Are you a doctor?"}{" "}
+        <Link to={isDoctor ? "/register/patient" : "/register/doctor"}>
+          {isDoctor ? "Register as a patient" : "Register as a doctor"}
+        </Link>
+      </p>
+    </AuthFrame>
+  );
+}
