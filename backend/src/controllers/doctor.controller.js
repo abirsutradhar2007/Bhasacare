@@ -60,20 +60,26 @@ export async function getDoctorMaterials(req, res) {
     const materials = snapshot.docs.map((document) => {
       const {
         patientId,
+        patientPublicId,
+        doctorPublicId,
         originalLanguage,
         originalTranscript,
         englishTranscript,
         summary,
+        report,
         createdAt,
       } = document.data();
 
       return {
         materialId: document.id,
         patientId,
+        patientPublicId: patientPublicId ?? null,
+        doctorPublicId: doctorPublicId ?? null,
         originalLanguage,
         originalTranscript,
         englishTranscript,
         summary,
+        reportStatus: report ? "submitted" : "pending",
         createdAt,
       };
     });
@@ -99,10 +105,18 @@ export async function getDoctorMaterial(req, res) {
       return;
     }
 
+    const patientSnapshot =
+      typeof result.material.patientId === "string" && result.material.patientId
+        ? await db.collection("users").doc(result.material.patientId).get()
+        : null;
+
     return res.status(200).json({
       success: true,
       data: {
         ...result.material,
+        patientPublicId: result.material.patientPublicId ?? null,
+        doctorPublicId: result.material.doctorPublicId ?? null,
+        patientPreferredLanguage: patientSnapshot?.data()?.preferredLanguage ?? null,
         materialId: result.materialId,
       },
     });
@@ -188,6 +202,8 @@ export async function submitDoctorReport(req, res) {
       message: "Doctor report saved successfully",
       data: {
         materialId: result.materialId,
+        patientPublicId: result.material.patientPublicId ?? null,
+        doctorPublicId: result.material.doctorPublicId ?? null,
         report,
       },
     });

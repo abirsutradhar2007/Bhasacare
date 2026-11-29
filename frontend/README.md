@@ -62,10 +62,17 @@ registration details. Doctor registration uses the supported profile shape and
 the backend creates the doctor profile as `approved: false`, so the workspace
 shows a verification-pending state until approval.
 
+The backend assigns each profile a stable public ID (`BHC-P-#####` for patients
+and `BHC-D-#####` for doctors). It is shown after registration and on the
+dashboard/profile page; use the profile's **Copy ID** button to share it.
+Patients enter the doctor's public ID when generating material. Firebase UIDs
+remain internal and are never substituted for public IDs in the interface.
+
 Patient material features use:
 
 - `POST /api/v1/patient/materials/generate` as multipart form data containing
-  `audio`, `doctorId`, and `originalLanguage`
+  `audio`, `doctorId` (a `BHC-D-#####` Doctor Public ID), and
+  `originalLanguage`
 - `GET /api/v1/patient/materials`
 - `GET /api/v1/patient/materials/:materialId`
 - `GET /api/v1/patient/materials/:materialId/report`
@@ -82,9 +89,9 @@ Doctor features use:
 
 Doctor API requests use the Firebase ID token. The backend obtains the doctor UID
 from that token, enforces ownership, and requires the doctor profile to be
-approved. The list response does not include report status or the patient's
-preferred-language profile field; those are not inferred by the frontend. The
-detail endpoint includes the saved report (or `null`) and original language.
+approved. The list response includes each material's public IDs and report
+status. The detail response also includes the patient's preferred language,
+saved report (or `null`), and original language.
 
 ## Manual patient-to-doctor-to-patient journey
 
@@ -92,8 +99,9 @@ detail endpoint includes the saved report (or `null`) and original language.
 2. Register as a patient with a name, email, password, and preferred language.
 3. Sign in and verify the dashboard shows the live material total and an empty
    state when there are no materials.
-4. Choose **Create a new material**, choose the language you will speak, enter a
-   registered Doctor ID, allow microphone access, record, stop, and preview.
+4. Open the patient profile and copy the Patient ID. Choose **Create a new
+   material**, choose the language you will speak, enter the doctor's
+   `BHC-D-#####` public ID, allow microphone access, record, stop, and preview.
 5. Submit the recording. Wait for the backend processing state, then verify the
    generated material opens with its transcript and summary.
 6. Open **All materials**, select a saved material, expand both transcript
@@ -112,6 +120,21 @@ detail endpoint includes the saved report (or `null`) and original language.
     different doctor, invalid or empty report input, network failure, and an
     expired or signed-out session. The backend remains the authority for access
     control; the frontend does not send a doctor ID.
+
+## Existing Firestore data migration
+
+After deploying the backend changes, run the idempotent migration from the
+`backend` directory with its Firebase Admin credentials configured in the
+backend environment:
+
+```powershell
+node .\scripts\migrate-public-ids.js
+```
+
+It assigns IDs only where a user is missing one, reserves IDs to prevent
+collisions, and backfills material public-ID fields without changing
+`patientId` or `doctorId`. If it reports materials needing manual review, check
+for missing linked profiles or conflicting existing public IDs before retrying.
 
 ## Folder structure
 

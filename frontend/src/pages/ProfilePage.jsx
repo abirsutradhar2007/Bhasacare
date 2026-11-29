@@ -1,8 +1,32 @@
-import { IdentificationCard, Translate, UserCircle } from "@phosphor-icons/react";
+import {
+  CheckCircle,
+  Copy,
+  IdentificationCard,
+  Translate,
+  UserCircle,
+} from "@phosphor-icons/react";
+import { useState } from "react";
 import { useAuth } from "../context/useAuth.js";
 
 export default function ProfilePage() {
   const { profile, firebaseUser } = useAuth();
+  const [copyMessage, setCopyMessage] = useState("");
+
+  async function copyPublicId() {
+    if (!profile?.publicId) {
+      return;
+    }
+
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard access is unavailable");
+      }
+      await navigator.clipboard.writeText(profile.publicId);
+      setCopyMessage("Public ID copied.");
+    } catch {
+      setCopyMessage("Could not copy automatically. Select the ID and copy it manually.");
+    }
+  }
 
   return (
     <section className="profile-page">
@@ -17,6 +41,25 @@ export default function ProfilePage() {
           <div className="profile-row">
             <span className="profile-row-icon"><IdentificationCard size={19} /></span>
             <div><small>Full name</small><strong>{profile?.name || "Not provided"}</strong></div>
+          </div>
+          <div className="profile-row profile-public-id-row">
+            <span className="profile-row-icon"><IdentificationCard size={19} /></span>
+            <div className="profile-public-id-value">
+              <small>{profile?.role === "doctor" ? "Doctor ID" : "Patient ID"}</small>
+              <strong>{profile?.publicId || "Not available"}</strong>
+            </div>
+            {profile?.publicId && (
+              <button
+                className="button button-secondary button-small"
+                onClick={copyPublicId}
+                type="button"
+              >
+                {copyMessage === "Public ID copied."
+                  ? <CheckCircle size={16} />
+                  : <Copy size={16} />}
+                {copyMessage === "Public ID copied." ? "Copied" : "Copy ID"}
+              </button>
+            )}
           </div>
           <div className="profile-row">
             <span className="profile-row-icon"><span className="at-sign">@</span></span>
@@ -36,6 +79,7 @@ export default function ProfilePage() {
               <div><small>Verification status</small><strong>{profile.approved ? "Approved" : "Pending review"}</strong></div>
             </div>
           )}
+          {copyMessage && <p className="public-id-copy-message" role="status">{copyMessage}</p>}
         </div>
       </div>
     </section>

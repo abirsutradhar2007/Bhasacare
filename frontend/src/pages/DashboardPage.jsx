@@ -34,6 +34,9 @@ function PatientDashboardPage() {
         <div>
           <p className="eyebrow">Patient space</p>
           <h1>Welcome, {name}.</h1>
+          <p className="dashboard-public-id">
+            Patient ID: <strong>{profile?.publicId || "Not available"}</strong>
+          </p>
           <p>Your care space is ready. You can update your profile at any time.</p>
         </div>
         <span className="welcome-illustration" aria-hidden="true"><Waveform size={38} /></span>
@@ -144,6 +147,9 @@ function DoctorDashboardPage() {
 function ApprovedDoctorDashboardPage({ profile }) {
   const { materials, loading, error, reload } = useDoctorMaterials();
   const name = profile?.name?.split(" ")[0] || "Doctor";
+  const pendingReports = materials.filter(
+    (material) => material.reportStatus === "pending",
+  ).length;
 
   return (
     <>
@@ -151,6 +157,7 @@ function ApprovedDoctorDashboardPage({ profile }) {
         <div>
           <p className="eyebrow">Doctor workspace</p>
           <h1>Welcome, Dr. {name}.</h1>
+          <p className="dashboard-public-id">Doctor ID: <strong>{profile?.publicId || "Not available"}</strong></p>
           <p>Review assigned patient materials and submit reports in English.</p>
         </div>
         <span className="welcome-illustration" aria-hidden="true"><Stethoscope size={38} /></span>
@@ -169,8 +176,8 @@ function ApprovedDoctorDashboardPage({ profile }) {
           <span className="dashboard-card-icon"><Clock size={21} /></span>
           <div>
             <p className="eyebrow">Pending reports</p>
-            <strong>—</strong>
-            <small>The list API does not include report status; check each material.</small>
+            <strong>{loading || error ? "—" : pendingReports}</strong>
+            <small>Assigned materials waiting for your report</small>
           </div>
         </article>
       </div>

@@ -165,11 +165,11 @@ function ApprovedDoctorMaterialDetailsPage() {
       </header>
 
       <div className="material-detail-meta">
-        <span><User size={17} />Patient ID: {material.patientId || "Not provided"}</span>
+        <span><User size={17} />Patient ID: {material.patientPublicId || "Not provided"}</span>
         <span><GlobeHemisphereWest size={17} />Original language: {material.originalLanguage || "Not specified"}</span>
         <span>
           <GlobeHemisphereWest size={17} />
-          Preferred language: Not provided by this endpoint
+          Preferred language: {material.patientPreferredLanguage || "Not provided"}
         </span>
       </div>
 

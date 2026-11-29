@@ -2,6 +2,7 @@ import { unlink } from "node:fs/promises";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "../config/firebase.js";
 import { validateMaterial } from "../schema/material.js";
+import { ensureUserPublicId, isPublicIdForRole } from "../services/publicId.js";
 import { transcribeAudio } from "../services/transcribe.js";
 import { translateToEnglish } from "../services/translation.js";
 import { generateSummary } from "../services/summary.js";
@@ -42,14 +43,49 @@ export async function generatePatientMaterial(req, res, next) {
       });
     }
 
-    const doctorSnapshot = await db.collection("users").doc(doctorId.trim()).get();
+    const doctorPublicId = doctorId.trim().toUpperCase();
+    if (!isPublicIdForRole(doctorPublicId, "doctor")) {
+      return res.status(400).json({
+        success: false,
+        message: "Doctor ID must use the format BHC-D-XXXXX",
+      });
+    }
 
-    if (!doctorSnapshot.exists || doctorSnapshot.data()?.role !== "doctor") {
+    const doctorMatches = await db
+      .collection("users")
+      .where("publicId", "==", doctorPublicId)
+      .limit(2)
+      .get();
+
+    if (doctorMatches.empty) {
       return res.status(404).json({
         success: false,
         message: "Registered doctor not found",
       });
     }
+
+    if (doctorMatches.size > 1) {
+      throw new Error("Duplicate doctor public IDs were found");
+    }
+
+    const doctorDocument = doctorMatches.docs[0];
+    const doctorProfile = doctorDocument.data();
+    if (doctorProfile.role !== "doctor") {
+      return res.status(404).json({
+        success: false,
+        message: "Registered doctor not found",
+      });
+    }
+    if (doctorProfile.approved !== true) {
+      return res.status(403).json({
+        success: false,
+        message: "Doctor profile is not approved",
+      });
+    }
+
+    const patientProfile = req.userProfile?.publicId
+      ? req.userProfile
+      : await ensureUserPublicId(patientId);
 
     const transcription = await transcribeAudio(
       req.file.path,
@@ -60,7 +96,9 @@ export async function generatePatientMaterial(req, res, next) {
 
     const material = {
       patientId,
-      doctorId: doctorId.trim(),
+      doctorId: doctorDocument.id,
+      patientPublicId: patientProfile.publicId,
+      doctorPublicId: doctorProfile.publicId,
       originalLanguage: originalLanguage.trim(),
       originalTranscript: transcription.originalTranscript,
       englishTranscript: translation.englishTranscript,
@@ -80,6 +118,8 @@ export async function generatePatientMaterial(req, res, next) {
 
     result = {
       materialId: materialRef.id,
+      patientPublicId: material.patientPublicId,
+      doctorPublicId: material.doctorPublicId,
       originalLanguage: material.originalLanguage,
       originalTranscript: material.originalTranscript,
       englishTranscript: material.englishTranscript,
@@ -117,10 +157,15 @@ export async function getPatientMaterials(req, res, next) {
       .orderBy("createdAt", "desc")
       .get();
 
-    const materials = snapshot.docs.map((document) => ({
-      ...document.data(),
-      materialId: document.id,
-    }));
+    const materials = snapshot.docs.map((document) => {
+      const material = document.data();
+      return {
+        ...material,
+        patientPublicId: material.patientPublicId ?? null,
+        doctorPublicId: material.doctorPublicId ?? null,
+        materialId: document.id,
+      };
+    });
 
     return res.status(200).json({
       success: true,
@@ -142,8 +187,11 @@ async function findPatientMaterial(materialId, patientId) {
     return null;
   }
 
+  const material = snapshot.data();
   return {
-    ...snapshot.data(),
+    ...material,
+    patientPublicId: material.patientPublicId ?? null,
+    doctorPublicId: material.doctorPublicId ?? null,
     materialId: snapshot.id,
   };
 }
@@ -189,6 +237,8 @@ export async function getPatientMaterialReport(req, res, next) {
       success: true,
       data: {
         materialId: material.materialId,
+        patientPublicId: material.patientPublicId ?? null,
+        doctorPublicId: material.doctorPublicId ?? null,
         report: material.report ?? null,
       },
     });

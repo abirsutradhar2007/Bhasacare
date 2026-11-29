@@ -7,6 +7,8 @@ const validateMaterial = (data) => {
   const {
     patientId,
     doctorId,
+    patientPublicId,
+    doctorPublicId,
     originalLanguage,
     originalTranscript,
     englishTranscript,
@@ -15,8 +17,14 @@ const validateMaterial = (data) => {
 
   // Check required fields
   if (
-    !patientId ||
-    !doctorId ||
+    typeof patientId !== "string" ||
+    !patientId.trim() ||
+    typeof doctorId !== "string" ||
+    !doctorId.trim() ||
+    typeof patientPublicId !== "string" ||
+    !/^BHC-P-\d{5}$/.test(patientPublicId) ||
+    typeof doctorPublicId !== "string" ||
+    !/^BHC-D-\d{5}$/.test(doctorPublicId) ||
     typeof originalLanguage !== "string" ||
     !originalLanguage.trim() ||
     typeof originalTranscript !== "string" ||
@@ -45,21 +53,21 @@ const validateMaterial = (data) => {
 
 export { validateMaterial };
 
-// example material
-
 // {
-//   userId: "firebase-user-id",
-//   doctorId: "doctor-id",
+//   patientId: "patient-firebase-uid",
+//   doctorId: "doctor-firebase-uid",
+//   patientPublicId: "BHC-P-10482",
+//   doctorPublicId: "BHC-D-20841",
 //   originalLanguage: "bn",
-//   transcription: "...",
-//   generatedContent: {
-//     summary: "...",
-//     notes: [],
-//     keyPoints: [],
-//     observations: []
+//   originalTranscript: "...",
+//   englishTranscript: "...",
+//   summary: {
+//     chiefComplaint: "...",
+//     symptoms: [],
+//     duration: "...",
+//     additionalInformation: "..."
 //   },
-//   audioUrl: null,
-//   status: "completed",
+//   report: null,
 //   createdAt: Timestamp,
 //   updatedAt: Timestamp
 // }

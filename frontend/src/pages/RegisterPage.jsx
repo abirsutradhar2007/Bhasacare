@@ -14,15 +14,23 @@ const languages = [
 
 export default function RegisterPage({ role }) {
   const isDoctor = role === "doctor";
-  const { register, completeProfile, firebaseUser, profile, profileMissing } = useAuth();
+  const {
+    register,
+    completeProfile,
+    firebaseUser,
+    profile,
+    profileMissing,
+    logout,
+  } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState("");
-  const [email, setEmail] = useState(firebaseUser?.email || "");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [preferredLanguage, setPreferredLanguage] = useState("bn");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [profileRetry, setProfileRetry] = useState(false);
+  const [switchingAccount, setSwitchingAccount] = useState(false);
   const profilePending = profileRetry || Boolean(firebaseUser && profileMissing && !profile);
 
   if (profile) {
@@ -53,8 +61,8 @@ export default function RegisterPage({ role }) {
         replace: true,
         state: {
           notice: isDoctor
-            ? "Your account has been created and is awaiting doctor verification."
-            : "Your patient account is ready.",
+            ? `Your Doctor ID is ${userProfile.publicId}. Your account is awaiting doctor verification.`
+            : `Your Patient ID is ${userProfile.publicId}. Save it for your records.`,
         },
       });
     } catch (registrationError) {
@@ -64,6 +72,21 @@ export default function RegisterPage({ role }) {
       }
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleSwitchAccount() {
+    setError("");
+    setSwitchingAccount(true);
+    try {
+      await logout();
+      setEmail("");
+      setPassword("");
+      setProfileRetry(false);
+    } catch {
+      setError("Could not sign out. Please try again.");
+    } finally {
+      setSwitchingAccount(false);
     }
   }
 
@@ -86,7 +109,16 @@ export default function RegisterPage({ role }) {
         )}
         {profilePending && (
           <div className="form-alert form-alert-info" role="status">
-            Your sign-in account is ready. Complete the BhasaCare profile setup below.
+            You’re signed in as {firebaseUser?.email || "an existing Firebase account"}.
+            Complete its BhasaCare profile below, or use another account.
+            <button
+              className="button button-outline button-small profile-setup-switch"
+              disabled={switchingAccount}
+              onClick={handleSwitchAccount}
+              type="button"
+            >
+              {switchingAccount ? "Signing out…" : "Sign out and use another email"}
+            </button>
           </div>
         )}
         {error && <div className="form-alert form-alert-error" role="alert"><WarningCircle size={19} />{error}</div>}
@@ -106,7 +138,7 @@ export default function RegisterPage({ role }) {
           onChange={(event) => setEmail(event.target.value)}
           placeholder="you@example.com"
           type="email"
-          value={email}
+          value={profilePending ? firebaseUser?.email || email : email}
         />
         {!profilePending && (
           <FormField
@@ -134,7 +166,11 @@ export default function RegisterPage({ role }) {
           </select>
           <span className="field-hint">Used for communication and translated reports.</span>
         </div>
-        <button className="button button-primary button-full" disabled={submitting} type="submit">
+        <button
+          className="button button-primary button-full"
+          disabled={submitting || switchingAccount}
+          type="submit"
+        >
           {submitting ? <span className="spinner spinner-light" /> : <ArrowRight size={18} />}
           {submitting
             ? "Creating account…"

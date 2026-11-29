@@ -24,7 +24,11 @@ function firebaseMessage(error) {
 }
 
 function profileFromResponse(response) {
-  if (!response?.success || !response.user) {
+  if (
+    !response?.success ||
+    !response.user ||
+    typeof response.user.publicId !== "string"
+  ) {
     throw new Error("The server returned an invalid profile response.");
   }
 

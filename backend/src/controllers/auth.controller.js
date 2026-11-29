@@ -1,4 +1,5 @@
 import { db } from "../config/firebase.js";
+import { createUserProfile, ensureUserPublicId } from "../services/publicId.js";
 
 const userRoles = new Set(["patient", "doctor"]);
 
@@ -41,19 +42,19 @@ export async function createProfile(req, res, next) {
   }
 
   try {
-    await db.collection("users").doc(uid).create(profile);
-    return res.status(201).json({
-      success: true,
-      user: { uid, ...profile },
-    });
-  } catch (error) {
-    if (error.code === 6 || error.code === "already-exists") {
+    const result = await createUserProfile(uid, profile);
+    if (!result.created) {
       return res.status(409).json({
         success: false,
         message: "A user profile already exists",
       });
     }
 
+    return res.status(201).json({
+      success: true,
+      user: { uid, ...result.profile },
+    });
+  } catch (error) {
     return next(error);
   }
 }
@@ -72,9 +73,11 @@ export async function getMyProfile(req, res, next) {
       });
     }
 
+    const profile = await ensureUserPublicId(uid);
+
     return res.json({
       success: true,
-      user: { ...profileSnapshot.data(), uid },
+      user: { ...profile, uid },
     });
   } catch (error) {
     return next(error);

@@ -12,7 +12,12 @@ export default function DoctorMaterialCard({ material }) {
   const symptoms = Array.isArray(material.summary?.symptoms)
     ? material.summary.symptoms
     : [];
-  const patientLabel = material.patientId || "Patient";
+  const patientLabel = material.patientPublicId || "Patient ID unavailable";
+  const reportStatus = material.reportStatus === "submitted"
+    ? "Report submitted"
+    : material.reportStatus === "pending"
+      ? "Report pending"
+      : "Report status unavailable";
 
   return (
     <article className="material-card doctor-material-card">
@@ -43,7 +48,7 @@ export default function DoctorMaterialCard({ material }) {
       <div className="material-card-meta doctor-material-meta">
         <span><User size={16} />Patient: {patientLabel}</span>
         <span><CalendarBlank size={16} />{formatDate(material.createdAt)}</span>
-        <span><Clock size={16} />Report status: open details to check</span>
+        <span><Clock size={16} />{reportStatus}</span>
       </div>
 
       <Link

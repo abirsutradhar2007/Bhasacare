@@ -12,6 +12,7 @@ import { useAuth } from "../context/useAuth.js";
 import { usePatientApi } from "../hooks/usePatientApi.js";
 
 const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
+const DOCTOR_PUBLIC_ID_PATTERN = /^BHC-D-\d{5}$/;
 const allowedAudioTypes = new Set([
   "audio/mpeg",
   "audio/wav",
@@ -227,8 +228,9 @@ export default function NewMaterialPage() {
     }
     setError("");
 
-    if (!doctorId.trim()) {
-      setError("Enter the Doctor ID provided by your care team.");
+    const doctorPublicId = doctorId.trim().toUpperCase();
+    if (!DOCTOR_PUBLIC_ID_PATTERN.test(doctorPublicId)) {
+      setError("Enter a Doctor Public ID in the format BHC-D-12345.");
       return;
     }
     if (!audioBlob) {
@@ -254,7 +256,7 @@ export default function NewMaterialPage() {
     );
     const formData = new FormData();
     formData.append("audio", audioFile);
-    formData.append("doctorId", doctorId.trim());
+    formData.append("doctorId", doctorPublicId);
     formData.append("originalLanguage", preferredLanguage);
 
     setIsSubmitting(true);
@@ -317,19 +319,23 @@ export default function NewMaterialPage() {
             <span className="field-hint">Choose the language used in your recording.</span>
           </div>
           <div className="form-field">
-            <label htmlFor="doctor-id">Doctor ID</label>
+            <label htmlFor="doctor-id">Doctor Public ID</label>
             <input
               autoComplete="off"
               id="doctor-id"
               onChange={(event) => {
-                setDoctorId(event.target.value);
+                setDoctorId(event.target.value.toUpperCase());
                 setError("");
               }}
-              placeholder="Enter the ID shared by your doctor"
+              maxLength={11}
+              pattern="BHC-D-[0-9]{5}"
+              placeholder="BHC-D-12345"
               required
               value={doctorId}
             />
-            <span className="field-hint">Your material will be sent to this registered doctor.</span>
+            <span className="field-hint">
+              Enter the public ID shared by your doctor. Firebase UIDs are not accepted.
+            </span>
           </div>
         </div>
 

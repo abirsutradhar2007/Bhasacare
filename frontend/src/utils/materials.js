@@ -41,6 +41,6 @@ export function formatDate(value) {
 export function doctorLabel(material) {
   return material?.doctor?.name ||
     material?.doctorName ||
-    material?.doctorId ||
-    "Not assigned";
+    material?.doctorPublicId ||
+    "Doctor ID unavailable";
 }

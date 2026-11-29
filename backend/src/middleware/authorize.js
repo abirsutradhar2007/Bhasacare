@@ -1,4 +1,8 @@
 import { db } from "../config/firebase.js";
+import {
+  ensureUserPublicId,
+  isPublicIdForRole,
+} from "../services/publicId.js";
 
 const allowedRoles = new Set(["patient", "doctor"]);
 
@@ -47,7 +51,20 @@ export default function authorize(requiredRoles) {
         });
       }
 
-      req.userProfile = profile;
+      const profileWithPublicId = isPublicIdForRole(profile.publicId, profile.role)
+        ? profile
+        : await ensureUserPublicId(uid);
+      if (
+        !permittedRoles.has(profileWithPublicId.role) ||
+        (profileWithPublicId.role === "doctor" && profileWithPublicId.approved !== true)
+      ) {
+        return res.status(403).json({
+          success: false,
+          message: "You are not authorized to access this resource",
+        });
+      }
+
+      req.userProfile = profileWithPublicId;
       return next();
     } catch (error) {
       return next(error);
