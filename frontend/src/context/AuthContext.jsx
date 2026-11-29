@@ -178,7 +178,7 @@ export function AuthProvider({ children }) {
         profile: null,
         loading: false,
         error: "",
-        profileMissing: true,
+        profileMissing: false,
       });
 
       try {
