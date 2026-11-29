@@ -1,4 +1,5 @@
 import { auth } from "../config/firebase.js";
+import { AppError } from "../config/appError.js";
 
 const invalidTokenCodes = new Set([
   "auth/argument-error",
@@ -23,6 +24,9 @@ export default async function authenticate(req, res, next) {
     req.user = await auth.verifyIdToken(bearerMatch[1]);
     return next();
   } catch (error) {
+    if (error instanceof AppError) {
+      return res.status(error.status).json(error.toResponse());
+    }
     if (invalidTokenCodes.has(error.code)) {
       return res.status(401).json({
         success: false,

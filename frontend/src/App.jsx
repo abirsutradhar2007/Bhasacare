@@ -13,6 +13,7 @@ import NewMaterialPage from "./pages/NewMaterialPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
+import { ServiceStatusProvider } from "./context/ServiceStatusContext.jsx";
 
 function RoleLayout({ role }) {
   return (
@@ -24,8 +25,9 @@ function RoleLayout({ role }) {
 
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
+    <ServiceStatusProvider>
+      <AuthProvider>
+        <BrowserRouter>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -47,8 +49,9 @@ function App() {
           <Route path="/dashboard" element={<Navigate to="/" replace />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+        </BrowserRouter>
+      </AuthProvider>
+    </ServiceStatusProvider>
   );
 }
 

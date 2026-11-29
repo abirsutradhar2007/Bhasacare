@@ -6,6 +6,8 @@ import { ensureUserPublicId, isPublicIdForRole } from "../services/publicId.js";
 import { transcribeAudio } from "../services/transcribe.js";
 import { translateToEnglish } from "../services/translation.js";
 import { generateSummary } from "../services/summary.js";
+import { getServiceStatus } from "../config/serviceStatus.js";
+import { serviceNotConfigured } from "../config/appError.js";
 
 export async function generatePatientMaterial(req, res, next) {
   const patientId = req.user?.uid;
@@ -29,6 +31,25 @@ export async function generatePatientMaterial(req, res, next) {
   let processingError;
 
   try {
+    const status = getServiceStatus();
+    if (!status.groq.configured) {
+      throw serviceNotConfigured(
+        "groq",
+        "Groq Whisper API key is not set. Audio transcription is currently unavailable.",
+      );
+    }
+    if (!status.deepl.configured) {
+      throw serviceNotConfigured(
+        "deepl",
+        "DeepL API key is not set. Translation is currently unavailable.",
+      );
+    }
+    if (!status.gemini.configured) {
+      throw serviceNotConfigured(
+        "gemini",
+        "Gemini API key is not set. AI summary generation is currently unavailable.",
+      );
+    }
     if (typeof doctorId !== "string" || !doctorId.trim()) {
       return res.status(400).json({
         success: false,

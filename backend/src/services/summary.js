@@ -1,9 +1,20 @@
 
 import { GoogleGenAI } from "@google/genai";
+import { getServiceStatus } from "../config/serviceStatus.js";
+import { AppError, serviceNotConfigured } from "../config/appError.js";
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-});
+let ai;
+
+function getAi() {
+  if (!getServiceStatus().gemini.configured) {
+    throw serviceNotConfigured(
+      "gemini",
+      "Gemini API key is not set. AI summary generation is currently unavailable.",
+    );
+  }
+  ai ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  return ai;
+}
 
 const generateSummary = async (englishTranscript) => {
   try {
@@ -43,7 +54,7 @@ Return ONLY valid JSON in exactly this structure:
 }
 `;
 
-    const response = await ai.models.generateContent({
+    const response = await getAi().models.generateContent({
       model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
       contents: prompt,
       config: {
@@ -66,6 +77,7 @@ Return ONLY valid JSON in exactly this structure:
     return summary;
 
   } catch (error) {
+    if (error instanceof AppError) throw error;
     console.error("Gemini summary error:", error.message);
     throw new Error("Failed to generate medical summary");
   }

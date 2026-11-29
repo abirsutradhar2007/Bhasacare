@@ -1,6 +1,9 @@
 import { Timestamp } from "firebase-admin/firestore";
 import { db } from "../config/firebase.js";
 import { translateToLanguage } from "../services/translation.js";
+import { AppError } from "../config/appError.js";
+import { getServiceStatus } from "../config/serviceStatus.js";
+import { serviceNotConfigured } from "../config/appError.js";
 
 function respondWithServerError(res, operation, error) {
   console.error(
@@ -136,6 +139,12 @@ export async function submitDoctorReport(req, res) {
   }
 
   try {
+    if (!getServiceStatus().deepl.configured) {
+      throw serviceNotConfigured(
+        "deepl",
+        "DeepL API key is not set. Translation is currently unavailable.",
+      );
+    }
     const result = await getAssignedMaterial(
       req.params.materialId,
       req.user.uid,
@@ -208,6 +217,9 @@ export async function submitDoctorReport(req, res) {
       },
     });
   } catch (error) {
+    if (error instanceof AppError) {
+      return res.status(error.status).json(error.toResponse());
+    }
     return respondWithServerError(res, "Doctor report submission", error);
   }
 }

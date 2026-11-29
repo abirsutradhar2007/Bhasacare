@@ -1,9 +1,20 @@
 
 import * as deepl from "deepl-node";
+import { getServiceStatus } from "../config/serviceStatus.js";
+import { AppError, serviceNotConfigured } from "../config/appError.js";
 
-const client = new deepl.DeepLClient(
-  process.env.DEEPL_API_KEY
-);
+let client;
+
+function getClient() {
+  if (!getServiceStatus().deepl.configured) {
+    throw serviceNotConfigured(
+      "deepl",
+      "DeepL API key is not set. Translation is currently unavailable.",
+    );
+  }
+  client ??= new deepl.DeepLClient(process.env.DEEPL_API_KEY);
+  return client;
+}
 
 const translateToLanguage = async (text, language) => {
   try {
@@ -22,7 +33,7 @@ const translateToLanguage = async (text, language) => {
       language.trim().toLowerCase() === "en"
         ? "en-us"
         : language.trim().toLowerCase();
-    const result = await client.translateText(
+    const result = await getClient().translateText(
       text,
       null,
       targetLanguage
@@ -34,6 +45,7 @@ const translateToLanguage = async (text, language) => {
     };
 
   } catch (error) {
+    if (error instanceof AppError) throw error;
     console.error("DeepL translation error:", error.message);
     throw new Error("Translation failed");
   }

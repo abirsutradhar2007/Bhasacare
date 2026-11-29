@@ -5,6 +5,7 @@ import {
   getPatientMaterialReport,
   getPatientMaterials,
 } from "../controllers/material.controller.js";
+import { getTranslate } from "../controllers/patient.controller.js";
 import authenticate from "../middleware/authenticate.js";
 import authorize from "../middleware/authorize.js";
 import upload from "../middleware/upload.js";
@@ -42,6 +43,8 @@ router.post(
   uploadAudio,
   generatePatientMaterial,
 );
+router.post("/getTranscript", uploadAudio, getTranslate);
+router.post("/getTranslate", uploadAudio, getTranslate);
 router.get("/materials", getPatientMaterials);
 router.get("/materials/:materialId/report", getPatientMaterialReport);
 router.get("/materials/:materialId", getPatientMaterial);

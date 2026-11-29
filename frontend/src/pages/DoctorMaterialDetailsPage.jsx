@@ -16,6 +16,7 @@ import DoctorVerificationNotice from "../components/DoctorVerificationNotice.jsx
 import { useAuth } from "../context/useAuth.js";
 import { useAuthenticatedApi } from "../hooks/usePatientApi.js";
 import { formatDate } from "../utils/materials.js";
+import FeatureServiceStatus, { useFeatureAvailability } from "../components/FeatureServiceStatus.jsx";
 
 export default function DoctorMaterialDetailsPage() {
   const { profile } = useAuth();
@@ -34,6 +35,7 @@ export default function DoctorMaterialDetailsPage() {
 function ApprovedDoctorMaterialDetailsPage() {
   const { materialId } = useParams();
   const request = useAuthenticatedApi();
+  const reportAvailability = useFeatureAvailability(["deepl"]);
   const [material, setMaterial] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -74,6 +76,10 @@ function ApprovedDoctorMaterialDetailsPage() {
   async function handleSubmitReport(event) {
     event.preventDefault();
     const englishReport = reportText.trim();
+    if (reportAvailability.unavailable) {
+      setReportError("DeepL API key is not set. Translated report submission is currently unavailable.");
+      return;
+    }
 
     if (!englishReport) {
       setReportError("Enter a report in English before submitting.");
@@ -251,6 +257,10 @@ function ApprovedDoctorMaterialDetailsPage() {
           </div>
         ) : (
           <form className="doctor-report-form" onSubmit={handleSubmitReport}>
+            <FeatureServiceStatus
+              requiredServices={["deepl"]}
+              className="feature-status-form"
+            />
             <label className="doctor-report-label" htmlFor="doctor-report">
               Report in English
             </label>
@@ -288,7 +298,7 @@ function ApprovedDoctorMaterialDetailsPage() {
               <p>The backend will translate your report into the patient’s language.</p>
               <button
                 className="button button-primary"
-                disabled={submitting || !reportText.trim()}
+                disabled={submitting || !reportText.trim() || reportAvailability.unavailable}
                 type="submit"
               >
                 {submitting ? <span className="spinner spinner-light" /> : <PaperPlaneTilt size={18} />}

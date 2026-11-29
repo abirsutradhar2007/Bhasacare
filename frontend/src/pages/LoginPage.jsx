@@ -5,9 +5,11 @@ import AuthFrame from "../components/AuthFrame.jsx";
 import FormField from "../components/FormField.jsx";
 import { useAuth } from "../context/useAuth.js";
 import { dashboardPath } from "../utils/navigation.js";
+import FeatureServiceStatus, { useFeatureAvailability } from "../components/FeatureServiceStatus.jsx";
 
 export default function LoginPage() {
   const { login, profile, loading } = useAuth();
+  const authAvailability = useFeatureAvailability(["firebaseAdmin"]);
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
@@ -21,6 +23,10 @@ export default function LoginPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (authAvailability.unavailable) {
+      setError("Firebase Admin configuration is missing. Sign-in is currently unavailable.");
+      return;
+    }
     setError("");
     setSubmitting(true);
     try {
@@ -41,6 +47,10 @@ export default function LoginPage() {
       title="Log in to BhasaCare"
     >
       <form className="auth-form" onSubmit={handleSubmit}>
+        <FeatureServiceStatus
+          requiredServices={["firebaseAdmin"]}
+          className="feature-status-form"
+        />
         {error && <div className="form-alert form-alert-error" role="alert"><WarningCircle size={19} />{error}</div>}
         <FormField
           autoComplete="email"
@@ -60,7 +70,7 @@ export default function LoginPage() {
           type="password"
           value={password}
         />
-        <button className="button button-primary button-full" disabled={submitting} type="submit">
+        <button className="button button-primary button-full" disabled={submitting || authAvailability.unavailable} type="submit">
           {submitting ? <span className="spinner spinner-light" /> : <LockKey size={18} />}
           {submitting ? "Signing in…" : "Sign in"}
           {!submitting && <ArrowRight className="button-trailing-icon" size={18} />}

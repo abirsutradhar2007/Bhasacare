@@ -5,6 +5,7 @@ import AuthFrame from "../components/AuthFrame.jsx";
 import FormField from "../components/FormField.jsx";
 import { useAuth } from "../context/useAuth.js";
 import { dashboardPath } from "../utils/navigation.js";
+import FeatureServiceStatus, { useFeatureAvailability } from "../components/FeatureServiceStatus.jsx";
 
 const languages = [
   { value: "bn", label: "বাংলা (Bengali)" },
@@ -14,6 +15,7 @@ const languages = [
 
 export default function RegisterPage({ role }) {
   const isDoctor = role === "doctor";
+  const authAvailability = useFeatureAvailability(["firebaseAdmin"]);
   const {
     register,
     completeProfile,
@@ -39,6 +41,10 @@ export default function RegisterPage({ role }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (authAvailability.unavailable) {
+      setError("Firebase Admin configuration is missing. Account setup is currently unavailable.");
+      return;
+    }
     setError("");
     setSubmitting(true);
     const profileFields = { name: name.trim(), role, preferredLanguage };
@@ -101,6 +107,10 @@ export default function RegisterPage({ role }) {
       title={isDoctor ? "Join BhasaCare" : "Let’s get started"}
     >
       <form className="auth-form" onSubmit={handleSubmit}>
+        <FeatureServiceStatus
+          requiredServices={["firebaseAdmin"]}
+          className="feature-status-form"
+        />
         {isDoctor && (
           <div className="doctor-verification-note">
             <CheckCircle size={19} />
@@ -168,7 +178,7 @@ export default function RegisterPage({ role }) {
         </div>
         <button
           className="button button-primary button-full"
-          disabled={submitting || switchingAccount}
+          disabled={submitting || switchingAccount || authAvailability.unavailable}
           type="submit"
         >
           {submitting ? <span className="spinner spinner-light" /> : <ArrowRight size={18} />}

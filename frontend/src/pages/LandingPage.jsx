@@ -62,8 +62,7 @@ export default function LandingPage() {
             </p>
             {firebaseSetupMissing && (
               <div className="form-alert form-alert-info setup-alert" role="status">
-                Account access needs Firebase configuration. Add the values from
-                {" "}<code>.env.example</code> to <code>.env.local</code>.
+                Account access needs Firebase configuration. Add the values from ".env.example" to "env.local"
               </div>
             )}
             <div className="hero-actions">

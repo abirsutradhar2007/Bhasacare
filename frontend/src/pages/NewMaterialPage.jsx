@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth.js";
 import { usePatientApi } from "../hooks/usePatientApi.js";
+import FeatureServiceStatus, { useFeatureAvailability } from "../components/FeatureServiceStatus.jsx";
 
 const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
 const DOCTOR_PUBLIC_ID_PATTERN = /^BHC-D-\d{5}$/;
@@ -71,6 +72,7 @@ function recordingErrorMessage(error) {
 export default function NewMaterialPage() {
   const { profile } = useAuth();
   const request = usePatientApi();
+  const materialAvailability = useFeatureAvailability(["groq", "deepl", "gemini"]);
   const navigate = useNavigate();
   const [preferredLanguage, setPreferredLanguage] = useState(
     profile?.preferredLanguage || "bn",
@@ -227,6 +229,10 @@ export default function NewMaterialPage() {
       return;
     }
     setError("");
+    if (materialAvailability.unavailable) {
+      setError("This feature is unavailable because one or more required API keys are not configured.");
+      return;
+    }
 
     const doctorPublicId = doctorId.trim().toUpperCase();
     if (!DOCTOR_PUBLIC_ID_PATTERN.test(doctorPublicId)) {
@@ -297,6 +303,10 @@ export default function NewMaterialPage() {
       </div>
 
       <form className="recording-form" onSubmit={handleSubmit}>
+        <FeatureServiceStatus
+          requiredServices={["groq", "deepl", "gemini"]}
+          className="feature-status-form"
+        />
         <div className="recording-fields">
           <div className="form-field">
             <label htmlFor="recording-language">Language you’ll speak</label>
@@ -412,8 +422,12 @@ export default function NewMaterialPage() {
 
         <div className="recording-submit-row">
           <span>Your audio is limited to 15 MB. A clear, short recording is best.</span>
-          <button className="button button-primary" disabled={isSubmitting || isRecording || isPreparing} type="submit">
-            {isSubmitting ? "Processing…" : "Send to my doctor"}
+          <button
+            className="button button-primary"
+            disabled={isSubmitting || isRecording || isPreparing || materialAvailability.unavailable}
+            type="submit"
+          >
+            {materialAvailability.unavailable ? "Generate Material — Unavailable" : isSubmitting ? "Processing…" : "Send to my doctor"}
             {!isSubmitting && <ArrowRight size={18} />}
           </button>
         </div>

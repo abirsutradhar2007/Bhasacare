@@ -68,6 +68,167 @@ button:disabled {
   opacity: 0.68;
 }
 
+.system-status-card {
+  margin: 1.25rem 0;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--paper);
+}
+
+.system-status-card .section-title-row {
+  margin-bottom: 0.75rem;
+}
+
+.status-refresh {
+  min-height: 2.4rem;
+  padding: 0.55rem 0.75rem;
+}
+
+.system-status-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.system-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.system-status-row div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.system-status-row small {
+  color: var(--muted);
+}
+
+.status-badge,
+.status-neutral,
+.status-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.status-badge {
+  border-radius: 999px;
+  padding: 0.38rem 0.65rem;
+  white-space: nowrap;
+}
+
+.status-configured {
+  background: #dff0df;
+  color: #24632d;
+}
+
+.status-missing,
+.status-error {
+  color: #8a4b18;
+}
+
+.status-missing {
+  background: #f8e8c9;
+}
+
+.status-neutral {
+  color: var(--muted);
+}
+
+.status-error {
+  padding: 0.65rem 0;
+}
+
+.feature-service-status {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: rgba(251, 250, 246, 0.82);
+  font-size: 0.88rem;
+}
+
+.feature-status-form {
+  width: 100%;
+  margin-bottom: 0.35rem;
+}
+
+.dashboard-feature-status {
+  margin: 1rem 0;
+}
+
+.feature-status-heading {
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.feature-status-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.feature-status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.58rem;
+  border-radius: 0.55rem;
+}
+
+.feature-status-item strong {
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.feature-status-configured {
+  background: #dff0df;
+  color: #24632d;
+}
+
+.feature-status-missing,
+.feature-status-error,
+.feature-status-warning {
+  color: #8a4b18;
+}
+
+.feature-status-missing {
+  background: #f8e8c9;
+}
+
+.feature-status-ready {
+  margin: 0;
+  color: #24632d;
+  font-weight: 700;
+}
+
+.feature-status-warning,
+.feature-status-neutral,
+.feature-status-error {
+  margin: 0;
+}
+
+.feature-status-neutral {
+  color: var(--muted);
+}
+
+.feature-status-error {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #fff8ec;
+  font-weight: 700;
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -514,6 +675,82 @@ button:disabled {
   margin-top: 0.2rem;
   color: var(--muted);
   font-size: 0.67rem;
+}
+
+.voice-translation-section {
+  width: min(850px, calc(100% - 3rem));
+  margin: 0 auto;
+  padding: 1.5rem 0 4.8rem;
+}
+
+.dashboard-page .voice-translation-section {
+  width: 100%;
+  margin-right: 0;
+  margin-left: 0;
+  padding-bottom: 1.5rem;
+}
+
+.voice-translation-heading {
+  max-width: 650px;
+  margin-bottom: 1.2rem;
+}
+
+.voice-translation-heading h2 {
+  margin: 0.6rem 0 0.45rem;
+  font-size: clamp(1.7rem, 3vw, 2.2rem);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.16;
+}
+
+.voice-translation-heading > p:last-child {
+  margin: 0;
+  color: #61625b;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.voice-language-field {
+  max-width: 22rem;
+}
+
+.voice-translation-submit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.voice-translation-submit > span {
+  color: #686961;
+  font-size: 0.78rem;
+}
+
+.voice-translation-results {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.voice-translation-results article {
+  padding: 1rem;
+  border: 1px solid #e0dccf;
+  border-radius: 0.8rem;
+  background: #fffefa;
+}
+
+.voice-translation-results h3 {
+  margin: 0;
+  color: #55574f;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.voice-translation-results p {
+  margin: 0.55rem 0 0;
+  color: var(--ink);
+  font-size: 0.92rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
 }
 
 .how-section {
@@ -1458,6 +1695,16 @@ button:disabled {
 
   .how-section {
     padding: 3.7rem 1rem;
+  }
+
+  .voice-translation-section {
+    width: calc(100% - 2rem);
+    padding: 0.8rem 0 3.7rem;
+  }
+
+  .voice-translation-submit {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .step-grid {

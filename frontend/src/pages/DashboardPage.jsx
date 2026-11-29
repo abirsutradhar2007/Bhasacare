@@ -13,9 +13,12 @@ import MaterialCard from "../components/MaterialCard.jsx";
 import RequestState from "../components/RequestState.jsx";
 import DoctorMaterialCard from "../components/DoctorMaterialCard.jsx";
 import DoctorVerificationNotice from "../components/DoctorVerificationNotice.jsx";
+import VoiceTranslator from "../components/VoiceTranslator.jsx";
 import { useAuth } from "../context/useAuth.js";
 import { useDoctorMaterials } from "../hooks/useDoctorMaterials.js";
 import { usePatientMaterials } from "../hooks/usePatientMaterials.js";
+import SystemServiceStatus from "../components/SystemServiceStatus.jsx";
+import FeatureServiceStatus, { useFeatureAvailability } from "../components/FeatureServiceStatus.jsx";
 
 export default function DashboardPage({ role }) {
   return role === "doctor" ? <DoctorDashboardPage /> : <PatientDashboardPage />;
@@ -25,6 +28,7 @@ function PatientDashboardPage() {
   const { profile } = useAuth();
   const location = useLocation();
   const { materials, loading, error, reload } = usePatientMaterials();
+  const materialAvailability = useFeatureAvailability(["groq", "deepl", "gemini"]);
   const name = profile?.name?.split(" ")[0] || "there";
 
   return (
@@ -43,9 +47,16 @@ function PatientDashboardPage() {
       </section>
 
       <div className="patient-dashboard-actions">
-        <Link className="button button-primary" to="/patient/materials/new">
+        <Link
+          className="button button-primary"
+          onClick={(event) => {
+            if (materialAvailability.unavailable) event.preventDefault();
+          }}
+          aria-disabled={materialAvailability.unavailable}
+          to="/patient/materials/new"
+        >
           <Microphone size={19} />
-          Create a new material
+          {materialAvailability.unavailable ? "Generate Material — Unavailable" : "Create a new material"}
           <ArrowRight size={17} />
         </Link>
         <Link className="button button-outline" to="/patient/materials">
@@ -53,6 +64,14 @@ function PatientDashboardPage() {
           All materials
         </Link>
       </div>
+
+      <FeatureServiceStatus
+        requiredServices={["groq", "deepl", "gemini"]}
+        className="dashboard-feature-status"
+      />
+
+      <VoiceTranslator preferredLanguage={profile?.preferredLanguage} />
+      <SystemServiceStatus />
 
       <section className="patient-dashboard-stats" aria-label="Patient overview">
         <article className="dashboard-stat-card">
@@ -162,6 +181,13 @@ function ApprovedDoctorDashboardPage({ profile }) {
         </div>
         <span className="welcome-illustration" aria-hidden="true"><Stethoscope size={38} /></span>
       </section>
+
+      <FeatureServiceStatus
+        requiredServices={["deepl"]}
+        className="dashboard-feature-status"
+      />
+
+      <SystemServiceStatus />
 
       <div className="patient-dashboard-stats doctor-dashboard-stats" aria-label="Doctor overview">
         <article className="dashboard-stat-card">
